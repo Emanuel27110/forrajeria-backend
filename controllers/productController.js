@@ -1,12 +1,36 @@
 import { validationResult } from 'express-validator';
 import Product from '../models/Product.js';
 
-// GET - Obtener todos los productos
+// GET - Obtener todos los productos (con paginación opcional)
 export const getAllProducts = async (req, res) => {
   try {
+    const page = parseInt(req.query.page) || null; // si no se pasa, trae todo
+    const limit = parseInt(req.query.limit) || null;
+
+    if (page && limit) {
+      // --- MODO PAGINADO ---
+      const skip = (page - 1) * limit;
+      const total = await Product.countDocuments();
+      const products = await Product.find()
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit);
+
+      return res.json({
+        success: true,
+        paginated: true,
+        currentPage: page,
+        totalPages: Math.ceil(total / limit),
+        totalProducts: total,
+        data: products
+      });
+    }
+
+    // --- MODO NORMAL (sin paginación) ---
     const products = await Product.find().sort({ createdAt: -1 });
     res.json({
       success: true,
+      paginated: false,
       data: products
     });
   } catch (error) {
